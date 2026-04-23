@@ -1,0 +1,15 @@
+CREATE DATABASE IF NOT EXISTS session14_db;
+USE session14_db;
+
+CREATE TABLE orders (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    status VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE wallets (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    balance DOUBLE NOT NULL
+);
+
+INSERT INTO orders (id, status) VALUES (1, 'PENDING');
+INSERT INTO wallets (id, balance) VALUES (1, 5000.0);

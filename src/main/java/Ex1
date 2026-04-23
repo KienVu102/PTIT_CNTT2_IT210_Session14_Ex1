@@ -1,0 +1,21 @@
+Phân tích logic: Tại sao dữ liệu bị sai lệch?
+Vòng đời Transaction hiện tại bị thiếu sót:
+Đoạn code trong "Hiện trường giả" thao tác trực tiếp với cơ sở dữ liệu (CSDL) thông qua
+session nhưng không khởi tạo Transaction (beginTransaction) và không có cơ chế hoàn tác (rollback).
+
+Trace code:
+session.update(order) được gọi: Trạng thái đơn hàng trong bộ nhớ (hoặc đã được đẩy xuống CSDL
+nếu chế độ auto-commit đang bật) được đổi thành "PAID".
+
+throw new RuntimeException(...) xảy ra ngay sau đó: Lỗi bất ngờ làm gián đoạn luồng thực thi.
+Chương trình nhảy thẳng vào khối catch, bỏ qua hoàn toàn lệnh trừ tiền (wallet.setBalance(...)).
+
+Khối finally gọi session.close(): Đóng session kết nối. Tùy thuộc vào Dialect và cấu hình DB,
+lệnh update(order) trước đó đã được lưu lại vĩnh viễn, dẫn đến tình trạng "Hàng đã xác nhận thanh toán,
+nhưng tiền khách chưa bị trừ".
+
+Kết luận: Vòng đời giao dịch đang thiếu 3 lệnh cốt lõi:
+
+session.beginTransaction(): Khai báo bắt đầu một giao dịch an toàn.
+transaction.commit(): Chỉ xác nhận lưu dữ liệu khi TẤT CẢ các bước đều thành công.
+transaction.rollback(): Hoàn tác (undo) lại mọi thay đổi trước đó nếu có BẤT KỲ lỗi nào xảy ra.
